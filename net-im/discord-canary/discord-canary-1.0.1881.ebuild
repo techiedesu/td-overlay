@@ -88,6 +88,13 @@ src_install() {
 	# files together in /opt makes the second probe succeed.
 	doexe "${PN}" updater_bootstrap
 
+	# Newer launchers require this file alongside the binary; older tarballs
+	# (1.0.188x) do not contain it.
+	if [[ -f launcher.conf ]]; then
+		insinto "${DESTDIR}"
+		doins launcher.conf
+	fi
+
 	dosym "${DESTDIR}/${PN}" "/usr/bin/${PN}"
 
 	doicon -s 256 "${PN}.png"
