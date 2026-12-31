@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>techiedesu@protonmail.com</email>
+	</maintainer>
+	<longdescription lang="en">
+		Unofficial Discord Canary bootstrap with a newer patched Electron runtime.
+		The bootstrap verifies and downloads Discord, Electron, and the application
+		into the user's profile at launch. Installs alongside stock Canary with a
+		separate launcher, but both clients use the same profile and must not run
+		at the same time. Screen-share audio requires PipeWire and desktop portals.
+	</longdescription>
+	<upstream>
+		<remote-id type="github">discord-patched-electron/discord-patched-electron</remote-id>
+		<doc>https://github.com/discord-patched-electron/discord-patched-electron/blob/main/docs/install.md</doc>
+	</upstream>
+</pkgmetadata>
