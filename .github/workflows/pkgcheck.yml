@@ -16,6 +16,14 @@ jobs:
       - name: Check ebuild, eclass and script syntax
         run: scripts/test-ebuilds.sh --syntax-only
 
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Lint scripts, workflows and Markdown
+        run: scripts/lint.sh
+
   pkgcheck:
     name: pkgcheck scan
     runs-on: ubuntu-latest

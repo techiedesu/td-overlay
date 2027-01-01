@@ -1,0 +1,12 @@
+globs:
+  - "README.md"
+  - ".agents/**/*.md"
+
+config:
+  # Tables, URLs and quoted tool output do not wrap.
+  MD013: false
+  # Ebuilds are indented with tabs, and so are the quotes from them.
+  MD010:
+    code_blocks: false
+  # Spaces around the pipes of a delimiter row do not change anything.
+  MD060: false

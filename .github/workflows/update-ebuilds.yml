@@ -1,0 +1,49 @@
+name: update ebuilds
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-ebuilds
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+
+      # Takes seconds, and on most days there is nothing else to do.
+      - name: Look for new versions
+        id: check
+        run: |
+          status=0
+          scripts/update-ebuilds.sh --check | tee "$RUNNER_TEMP/versions" || status=$?
+          if grep -q -- ' -> ' "$RUNNER_TEMP/versions"; then
+            echo "outdated=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$status"
+
+      # A package that fails validation is left out and turns the job red; the
+      # ones that passed are pushed all the same.
+      - name: Package and validate them
+        if: ${{ !cancelled() && steps.check.outputs.outdated == 'true' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          scripts/update-in-container.sh
+
+      # A push made with GITHUB_TOKEN does not start pkgcheck.yml, which is why
+      # update-ebuilds.sh runs the scan itself.
+      - name: Push
+        if: ${{ !cancelled() && steps.check.outputs.outdated == 'true' }}
+        run: |
+          git pull --rebase origin master
+          git push origin HEAD:master

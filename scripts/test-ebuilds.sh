@@ -12,7 +12,7 @@
 # printed but do not fail the run, matching what pkgcore/pkgcheck-action gates on.
 set -euo pipefail
 
-script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 repo_root=$(git -C "${script_dir}" rev-parse --show-toplevel 2>/dev/null || dirname -- "${script_dir}")
 cd -- "${repo_root}"
 

@@ -22,7 +22,11 @@ for tool in awk curl dotnet git jq pkgcheck pkgdev tar; do
 	command -v "${tool}" >/dev/null 2>&1 || die "${tool} is not installed"
 done
 
-script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# Plain "dotnet" is the SDK that eselect points to, and an older one cannot
+# restore a project for a newer .NET. The newest SDK can do both.
+dotnet=$(compgen -G '/opt/dotnet-sdk*/dotnet' | sort -V | tail -n 1) || dotnet=dotnet
+
+script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 package_dir="$(dirname -- "${script_dir}")/net-print/niimliberator"
 live="${package_dir}/niimliberator-9999.ebuild"
 [[ -f ${live} ]] || die "${live} is missing"
@@ -51,7 +55,7 @@ tar -xzf "${work}/source.tar.gz" -C "${work}" --strip-components=1
 rm -f "${work}/global.json"
 
 printf '\n== nugets\n'
-dotnet restore "${work}/${project}" --verbosity quiet
+"${dotnet}" restore "${work}/${project}" --verbosity quiet
 
 jq -r '.libraries | to_entries[] | select(.value.type == "package") | .key | ascii_downcase | sub("/"; "@")' \
 	"${work}/${project}/obj/project.assets.json" | LC_ALL=C sort >"${work}/nugets"
