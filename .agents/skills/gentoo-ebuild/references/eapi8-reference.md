@@ -44,7 +44,7 @@ EAPI 6→7/8 removals to remember: `einstall` banned since EAPI 6 (table 12.3); 
 
 ### 2.1 Header (exact, current)
 
-```
+```text
 # Copyright 2026 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 ```
@@ -58,7 +58,7 @@ EAPI 6→7/8 removals to remember: `einstall` banned since EAPI 6 (table 12.3); 
 
 PMS §7.3.1: the assignment must occur **exactly once**, may be preceded only by blank lines and `#` comment lines, and must match
 
-```
+```text
 ^[ \t]*EAPI=(['"]?)([A-Za-z0-9+_.-]*)\1[ \t]*([ \t]#.*)?$
 ```
 
@@ -66,7 +66,7 @@ The PM parses this line *textually* before sourcing and rejects the ebuild if th
 
 ### 2.3 Canonical order
 
-```
+```text
 # Copyright <year> Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 
@@ -109,7 +109,7 @@ BDEPEND=  DEPEND=  RDEPEND=  PDEPEND=  IDEPEND=
 | `SRC_URI` | Optional (PMS §7.3.2) | omit for pure meta/live packages |
 | `KEYWORDS` | Optional (PMS §7.3.3) | one line, literal, at most once — **PG 0105**; `-arch` = will not work; `-*` = do not try elsewhere; empty = unknown everywhere |
 | `IUSE` | Optional (PMS §7.3) | cumulative with eclasses; omit if empty; never list arch flags (DM variables §IUSE) |
-| `REQUIRED_USE` | Optional, EAPI ≥ 4 (table 7.2) | operators `||`, `^^`, `??`, `flag? ( )` (PMS §7.3.4, §8.2) |
+| `REQUIRED_USE` | Optional, EAPI ≥ 4 (table 7.2) | operators `\|\|`, `^^`, `??`, `flag? ( )` (PMS §7.3.4, §8.2) |
 | `RESTRICT` | Optional (PMS §7.3.6) | standard tokens: `mirror fetch strip userpriv test` |
 | `PROPERTIES` | Optional, EAPI ≥ 4 (table 7.2) | standard tokens: `interactive live test_network` (PMS §7.3.5) |
 | `S` | Optional (PMS table 11.1) | default `${WORKDIR}/${P}`; **omit when default** (DM variables); for repacks that unpack into `${WORKDIR}` root use `S="${WORKDIR}"` (example: intune-portal ebuild line 11) |
@@ -145,7 +145,7 @@ BDEPEND=  DEPEND=  RDEPEND=  PDEPEND=  IDEPEND=
 | Construct | Form | Allowed in |
 |---|---|---|
 | all-of | `( a b )` | all spec variables |
-| any-of | `|| ( a b )` | `*DEPEND`, `LICENSE`, `REQUIRED_USE` |
+| any-of | `\|\| ( a b )` | `*DEPEND`, `LICENSE`, `REQUIRED_USE` |
 | exactly-one-of | `^^ ( a b )` | `REQUIRED_USE` |
 | at-most-one-of | `?? ( a b )` (EAPI ≥ 5, table 8.5) | `REQUIRED_USE` |
 | use-conditional | `flag? ( … )`, `!flag? ( … )` | all spec variables |
@@ -278,7 +278,7 @@ Unless stated otherwise, every row below is PMS §12.3.9 (installation commands)
 | `exeinto` | `exeinto <dir>` sets `doexe`/`newexe` target; creates it | yes | **yes** (EAPI-dependent failure, as `into`) | shell function |
 | `exeopts` | `exeopts <install-opts>` | yes | n/a | **EAPI 8: affects only `doexe`/`newexe`** (table 12.17) |
 | `insinto` | `insinto <dir>` sets `doins`/`newins` target | yes | **yes** | avoid for well-known dirs — pkgcheck `DeprecatedInsinto` maps `/etc/conf.d`, `/etc/env.d`, `/etc/init.d`, `/etc/pam.d`, `/usr/lib/systemd/{system,user}`, `/usr/share/applications`, fish/zsh completion dirs to dedicated helpers (`codingstyle.py:373-384`) |
-| `doins` | `doins [-r] <files|dirs>` → `insinto` dir, mode 0644 or `insopts` | yes | **yes** | `-r` recurses; symlinks installed as symlinks (table 12.11); creates dirs as `dodir` |
+| `doins` | `doins [-r] <files\|dirs>` → `insinto` dir, mode 0644 or `insopts` | yes | **yes** | `-r` recurses; symlinks installed as symlinks (table 12.11); creates dirs as `dodir` |
 | `newins` | `newins <src> <newname>` | yes | **yes** | stdin via `-` |
 | `insopts` | `insopts <install-opts>` (e.g. `-m0644`) | yes | n/a | **EAPI 8: affects only `doins`/`newins`** (table 12.16) |
 | `into` | `into <prefix>` sets `DESTTREE` for `dobin`/`dosbin`/`dolib*` | yes | **yes** | `DESTTREE` itself is no longer an env var in EAPI 7/8 (Appendix E EAPI 7) |
@@ -311,9 +311,9 @@ Unless stated otherwise, every row below is PMS §12.3.9 (installation commands)
 | `dohtml` | — | **BANNED** (table 12.3, EAPI 7+) | n/a | use `HTML_DOCS` + `einstalldocs`, or `docinto html; dodoc -r` |
 | `dohard`, `dosed` | — | **BANNED** (table 12.3, EAPI 4+/6+) | n/a | |
 | `einstall` | — | **BANNED** (table 12.3, EAPI 6+) | n/a | use `emake DESTDIR="${D}" install` |
-| `domenu` (desktop.eclass) | `domenu <.desktop files|dirs>` → `/usr/share/applications`, 0644 | eclass, EAPI 8 OK | **yes, indirectly** — runs `insopts -m 0644; insinto …; doins` in a subshell and `exit`s its status; `doins` dies, and die works in subshells in EAPI 7/8 (table 12.6) | `/var/db/repos/gentoo/eclass/desktop.eclass:489-512`; preferred over raw `insinto /usr/share/applications` (pkgcheck `DeprecatedInsinto`, `codingstyle.py:381`) |
+| `domenu` (desktop.eclass) | `domenu <.desktop files\|dirs>` → `/usr/share/applications`, 0644 | eclass, EAPI 8 OK | **yes, indirectly** — runs `insopts -m 0644; insinto …; doins` in a subshell and `exit`s its status; `doins` dies, and die works in subshells in EAPI 7/8 (table 12.6) | `/var/db/repos/gentoo/eclass/desktop.eclass:489-512`; preferred over raw `insinto /usr/share/applications` (pkgcheck `DeprecatedInsinto`, `codingstyle.py:381`) |
 | `newmenu` (desktop.eclass) | `newmenu <file> <newname>` | eclass | **yes, indirectly** (wraps `newins`) | `desktop.eclass:514-525` |
-| `doicon` (desktop.eclass) | `doicon [-s|--size <size>] [-c|--context apps] [-t|--theme hicolor] <icons>` | eclass | **yes, indirectly** (wraps `insinto`+`doins`) | without `--size` installs to `/usr/share/pixmaps`; with `-s 48` → `/usr/share/icons/hicolor/48x48/apps`; valid sizes `16 22 24 32 36 48 64 72 96 128 192 256 512 1024 scalable` — `desktop.eclass:596-627` |
+| `doicon` (desktop.eclass) | `doicon [-s\|--size <size>] [-c\|--context apps] [-t\|--theme hicolor] <icons>` | eclass | **yes, indirectly** (wraps `insinto`+`doins`) | without `--size` installs to `/usr/share/pixmaps`; with `-s 48` → `/usr/share/icons/hicolor/48x48/apps`; valid sizes `16 22 24 32 36 48 64 72 96 128 192 256 512 1024 scalable` — `desktop.eclass:596-627` |
 | `newicon` (desktop.eclass) | `newicon [options] <icon> <newname>` | eclass | **yes, indirectly** (wraps `newins`) | `desktop.eclass:629-645` |
 | `make_desktop_entry` (desktop.eclass) | `make_desktop_entry [--eapi9] <command> [options]` → `/usr/share/applications` | eclass | dies internally | `desktop.eclass:25-64`; prefer shipping upstream’s `.desktop` via `domenu` |
 
@@ -325,7 +325,7 @@ Non-dying helpers you will also use: `use`, `usev [flag] [output]`, `usex`, `in_
 
 ### 6.1 Format (PMS §3.2)
 
-```
+```text
 number-part      [0-9]+(\.[0-9]+)*        e.g. 1, 1.2, 20250101, 1.52386.6
 letter           optional single [a-z]    e.g. 1.2b   (NOT a beta marker)
 suffixes         zero or more of _alpha _beta _pre _rc _p, each with an optional unsigned integer

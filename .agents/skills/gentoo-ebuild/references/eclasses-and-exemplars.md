@@ -56,6 +56,7 @@ Variables consumed: `A`, `DISTDIR`, `SRC_URI`, `EAPI`, `EPREFIX`; user-settable 
 Dispatch table in `_unpacker` (`unpacker.eclass:~520-560`): `*.deb → unpack_deb`, `*.run → unpack_makeself`, `*.sh`/`*.bin` → makeself **only if** `#.*Makeself` is found in the header, `*.zip → unpack_zip`, `*.tar.*|*.tgz|... → tar --no-same-owner -xof`, `*.gpkg.tar → unpack_gpkg`; `7z/rar/lha` handled by the eclass only in EAPI≠7.
 
 **`.deb` mechanics** (`unpacker.eclass:286-326`): non-prefix path runs `$(tc-getBUILD_AR) t"/`p` on the archive, picks the `data.tar*` member, pipes it through `_unpacker_get_decompressor` and then `tar --no-same-owner -xf -`. Consequences:
+
 * the **`control.tar*` is discarded** — maintainer scripts, `postinst`, `conffiles` never land in `${WORKDIR}`;
 * the result is the Debian filesystem image rooted at `${WORKDIR}` → `S="${WORKDIR}"` is mandatory (see every exemplar);
 * `unpacker_src_uri_depends` returns **nothing for `.deb`** (`unpacker.eclass:598-645` has no `*.deb` case) — the `ar` dependency comes from the toolchain (`@system`), so no BDEPEND is needed for plain `.deb`. It *does* emit deps for `.zip` (`app-arch/unzip`), `.7z`, `.rar`, `.zst`, `.lz4`, `.lzo`, `.lha`, `.cpio`, `.lz`, `.xz`.
@@ -84,6 +85,7 @@ Icon-extension guard: a relative `Icon=` ending in `.xpm/.png/.svg` triggers `ew
 Dependency injection: in EAPI 7 `DEPEND="dev-util/desktop-file-utils x11-misc/shared-mime-info"`; in EAPI 8 it becomes `IDEPEND` (`xdg.eclass:32-52`). You do not add these yourself.
 
 `xdg-utils` functions, all of which `die` unless `${EBUILD_PHASE} == post*`:
+
 * `xdg_environment_reset` (`xdg-utils.eclass:37-54`) — exports `XDG_{DATA,CONFIG,CACHE,STATE}_HOME`, `XDG_RUNTIME_DIR=${T}/run` (chmod 0700), unsets `DBUS_SESSION_BUS_ADDRESS`. In EAPI 8 `xdg` no longer calls this for you (`xdg.eclass:44-51` — `xdg_src_prepare` dies in EAPI ≥ 8); call it from `src_prepare`/`src_configure` if the build touches a session bus.
 * `xdg_desktop_database_update` (`xdg-utils.eclass:56-73`) — `update-desktop-database -q "${EROOT}/usr/share/applications"`.
 * `xdg_icon_cache_update` (`xdg-utils.eclass:75-113`) — `gtk-update-icon-cache -qf` per theme dir that has `index.theme`; also GCs stale `icon-theme.cache` and empty theme dirs.
@@ -213,7 +215,7 @@ Population = the 21 ebuilds in §2 (each verified by reading or grepping the fil
 
 ### 3.1 Why they co-occur (mechanism, not folklore)
 
-1. **`QA_PREBUILT` is the master switch.** `/usr/lib/portage/*/phase-functions.sh:585-608` expands it, *after* `pkg_setup* and before `src_install`, into:
+1. **`QA_PREBUILT` is the master switch.** `/usr/lib/portage/*/phase-functions.sh:585-608` expands it, *after* `pkg_setup` and before `src_install`, into:
    * fnmatch-matched: `QA_EXECSTACK`, `QA_TEXTRELS`, `QA_WX_LOAD`;
    * regex-translated (`${QA_PREBUILT//\*/.*}`): `QA_DT_NEEDED`, `QA_FLAGS_IGNORED`, `QA_PRESTRIPPED`, `QA_SONAME`, `QA_SONAME_NO_SYMLINK`.
    So one `QA_PREBUILT="opt/foo/*"` silences pre-stripped, ignored-CFLAGS/LDFLAGS, execstack, textrel, WX-load, missing-SONAME and missing-NEEDED at once. That is exactly why 0 of 21 set the individual variables.
@@ -297,11 +299,13 @@ pkg_postinst() {
 
 * **File-type MIME**: install the XML package and let `update-mime-database` run in postinst. `app-office/drawio-desktop-bin/...:110-112` → `insinto /usr/share/mime/packages; doins usr/share/mime/packages/drawio.xml`, after patching it in `src_prepare:82-87` to add `<sub-class-of type="text/xml"/>` and a proper `<icon name=.../>`. `app-editors/vscode/vscode-1.137.0.ebuild:144-145` installs `${FILESDIR}/code-workspace.xml` the same way.
 * **URI-scheme handlers** live in the `.desktop`'s `MimeType=` key as `x-scheme-handler/<scheme>`: `net-im/zoom/zoom-7.0.0.1666-r2.ebuild:131-135` —
+
   ```bash
   make_desktop_entry "${EPREFIX}/opt/zoom/ZoomLauncher %U" Zoom \
       videoconference-zoom "Network;VideoConference;" \
       "MimeType=$(printf '%s;' x-scheme-handler/zoommtg x-scheme-handler/zoomus application/x-zoom)"
   ```
+
   vscode ships a second `.desktop` dedicated to the handler (`code-url-handler.desktop`, `:138`).
 * **D-Bus activation** files go to `/usr/share/dbus-1/services`: telegram `:67-68`.
 * `metainfo`/AppStream: `insinto /usr/share/metainfo; doins ${FILESDIR}/code.appdata.xml` (vscode `:141-142`).
@@ -311,6 +315,7 @@ pkg_postinst() {
 `xdg_pkg_preinst` snapshots `usr/share/applications`, `usr/share/icons`, `usr/share/mime` **inside `${ED}`** (`xdg.eclass:60-78`). `xdg_pkg_postinst`/`postrm` then run `update-desktop-database`, `gtk-update-icon-cache` and `update-mime-database` **only if the corresponding array is non-empty** (`xdg.eclass:83-100`, `:107-124`).
 
 Practical consequences for an `/opt` repack:
+
 1. Files installed **under `/opt` alone trigger nothing** — the arrays stay empty. You must install the `.desktop` under `/usr/share/applications` and the icons under `/usr/share/icons` (or `/usr/share/pixmaps`, which the icon cache does not index — hence the `-s` loops) for the caches to refresh.
 2. Overriding **any** of `pkg_preinst`, `pkg_postinst`, `pkg_postrm` replaces the eclass version. Every exemplar that overrides `pkg_postinst` calls `xdg_pkg_postinst` (5/5). None override `pkg_preinst` — if you must, call `xdg_pkg_preinst` first or postinst becomes a no-op.
 3. `xdg-utils`-only ebuilds must do the work by hand in **both** `pkg_postinst` and `pkg_postrm`: `net-im/zoom/zoom-7.0.0.1666-r2.ebuild:151-159` calls `xdg_desktop_database_update` + `xdg_icon_cache_update` in each. Note zoom omits `xdg_mimeinfo_database_update` even though it registers scheme handlers — scheme handlers live in the desktop DB, not the mime DB, so that is correct.
@@ -342,6 +347,7 @@ All strings copied verbatim from the installed portage on this machine.
 | Dangling symlink | `QA Notice: Symbolic link /%s points to /%s which does not exist.` | `vartree.py:5758-5761` | ensure the target is in `RDEPEND` and really installed |
 
 **Notes.**
+
 * `QA_PREBUILT` accepts fnmatch globs; portage converts `*` → `.*` when feeding the regex-based variables (`phase-functions.sh:596-604`). Writing `QA_PREBUILT="opt/foo/*"` is therefore both a glob and, after translation, a regex — which is why `mongodb-compass` writes `usr/lib/mongodb-compass/.*` and `heroic-bin` writes `.*`; both forms work.
 * `QA_PREBUILT` is exported into `build-info` (`phase-functions.sh:725-729`) so the python-side checks (`doebuild.py:3166-3192`) can read it.
 * `RESTRICT="strip"` does **not** imply `binchecks`; ELF metadata (`NEEDED.ELF.2`, `PROVIDES`/`REQUIRES` soname deps) is still collected (`misc-functions.sh:205-221`), which is what makes `emerge @preserved-rebuild` work for repacks. Never reach for `RESTRICT=binchecks`.

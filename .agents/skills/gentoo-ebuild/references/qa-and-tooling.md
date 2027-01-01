@@ -9,7 +9,7 @@ Everything below was executed or read on this box on 2026-09-17 unless marked `[
 
 ### 1.1 The dev checkout is NOT the installed repo
 
-```
+```text
 [user] stat -c '%d:%i %n' <repo> <installed-repo>
 36:123948693 <repo>
 36:98798467  <installed-repo>          # different inodes -> not a symlink, not a bind mount
@@ -33,7 +33,7 @@ sync-type = git
 sync-uri = https://github.com/techiedesu/td-overlay.git
 ```
 
-```
+```text
 [user] portageq get_repos /            -> vapoursynth td pentoo mv guru gentoo-zh gentoo
 [user] portageq get_repo_path / td     -> <installed-repo>
 ```
@@ -49,15 +49,14 @@ committed+pushed and `<installed-repo>` is synced. Three ways to close the loop:
 
 ### 1.2 ⚠ The installed clone is currently dirty (real hygiene trap)
 
-```
+```text
 [user] git -C <installed-repo> status --porcelain
  M net-im/discord-canary/Manifest
 ?? net-im/discord-canary/discord-canary-1.0.1886.ebuild
 ```
 
-Somebody ran `scripts/create-discord-canary-new-release.sh` **inside `<installed-repo>`** instead of the
-dev checkout: version 1.0.1886 exists only there (`pkgdev showkw -r td net-im/discord-canary` lists
-`1.0.1886`, the dev checkout stops at `1.0.1884`). The next `emerge --sync td` will hit a dirty tree.
+A release script was run **inside `<installed-repo>`** instead of the dev checkout: version 1.0.1886
+exists only there. The next `emerge --sync td` will hit a dirty tree.
 Rule for the skill: **author in `~/dev/td-overlay`, never in `<installed-repo>`.**
 
 ### 1.3 `metadata/layout.conf`
@@ -87,13 +86,13 @@ Other house files: `.editorconfig` (`[*.ebuild] indent_style = tab`, `end_of_lin
 ### 1.4 `profiles/`
 
 `<repo>/profiles/` contains **only** `repo_name` (`td`) and `eapi` (`8`).
-For comparison: `[gentoo] arch arches.desc arch.list base categories default desc eapi … `,
+For comparison: `[gentoo] arch arches.desc arch.list base categories default desc eapi …`,
 `[guru] categories eapi license_groups package.mask package.use.mask repo_name thirdpartymirrors updates use.desc use.local.desc`,
 `[gentoo-zh] eapi license_groups package.mask repo_name updates`.
 
 **Is `profiles/categories` needed for a new category?** Only if the category does not exist in a master.
 
-```
+```text
 [user] grep -nx 'app-misc' /var/db/repos/gentoo/profiles/categories   -> 23:app-misc
 [user] grep -nx 'dev-db'   /var/db/repos/gentoo/profiles/categories   -> 36:dev-db
 ```
@@ -104,7 +103,7 @@ The relevant pkgcheck keyword is `UnknownCategoryDirs` (level: warning).
 
 ### 1.5 `metadata/md5-cache` — needed? committed?
 
-```
+```text
 [user] git -C <repo> ls-files metadata/
 metadata/layout.conf
 [user] git -C <repo> ls-files metadata/md5-cache | wc -l   -> 0
@@ -113,7 +112,7 @@ metadata/layout.conf
 Not tracked (`.gitignore`, plus house commit `Untrack generated md5-cache file`). It is a **speed cache only**:
 each entry ends with validation fields, e.g. `<repo>/metadata/md5-cache/net-im/discord-0.0.40`:
 
-```
+```text
 _eclasses_=toolchain-funcs	58a918e3…	linux-info	efd92365…	chromium-2	6be3cf19…	…
 _md5_=30e58e4f3ee4498518f2b1d5915b41c5
 ```
@@ -127,6 +126,7 @@ so **you never have to regenerate it by hand** for correctness. To regenerate an
 [user] egencache --update --jobs=8 \
          --repositories-configuration "$(printf '[td]\nlocation = <repo>\n')" --repo=td
 ```
+
 (`egencache --help`: `--update  update metadata/md5-cache/ (generate as necessary)`, `--repo REPO  name of repo to operate on`,
 `--repositories-configuration  override configuration of repositories (in format of repos.conf)`, `--jobs`, `--load-average`, `--tolerant`, `--update-pkg-desc-index`, `--update-manifests`, `--write-timestamp`.)
 
@@ -147,7 +147,7 @@ Note: `emerge --regen` is the portage-side equivalent mentioned by `man 5 portag
 
 Real runs on the clean dev checkout:
 
-```
+```text
 [user] cd <repo> && pkgdev manifest --if-modified
 manifests are up to date
 exit=0                              # no writes, no fetches when nothing is modified
@@ -207,7 +207,7 @@ commit.ask = true
 
 **`--exit` gotcha (measured):**
 
-```
+```text
 [user] pkgcheck scan --color n -r . --exit app-office/obsidian
 pkgcheck scan: error: argument --exit: unknown checkset, check, or keyword: 'app-office/obsidian'   exit=2
 [user] pkgcheck scan --color n -r . app-office/obsidian --exit          -> exit=1   # bare --exit must be last
@@ -220,7 +220,7 @@ Without `--exit`, **pkgcheck exits 0 even when it reports errors** — CI/script
 
 ### 3.2 Real scan output from this machine
 
-```
+```text
 $ pkgcheck scan -r <repo> app-crypt/keybase-bin
 exit=0
                          # <- no output at all: the house .deb repack is 100% clean
@@ -313,7 +313,7 @@ checks = -RedundantVersionCheck
 
 ### 4.1 Filesystem facts that decide "root or not"
 
-```
+```text
 [user] portageq envvar DISTDIR PORTAGE_TMPDIR PKGDIR
 /var/cache/distfiles ; /var/tmp ; /var/cache/binpkgs
 [user] stat -c '%u:%g %a %n' /var/cache/distfiles /var/tmp/portage
@@ -371,7 +371,7 @@ The fetch phase needs network; `manifest`/`digest` are equivalent; `ebuild --for
 
 Measured, unprivileged:
 
-```
+```text
 $ emerge -pv --color=n --ignore-default-opts app-crypt/keybase-bin
 [ebuild   R   ~] app-crypt/keybase-bin-6.6.3-r1::td  USE="fuse gui -kbnm" L10N="af am ar …" 0 KiB
 Total: 1 package (1 reinstall), Size of downloads: 0 KiB
@@ -405,7 +405,7 @@ EOF
 
 Format (`man 5 portage`, `package.accept_keywords`): "comment lines begin with `#` (no inline comments); one DEPEND atom per line followed by additional KEYWORDS; lines without any KEYWORDS imply unstable host arch". Special tokens:
 
-```
+```text
 *  package is visible if it is stable on any architecture
 ~* package is visible if it is in testing on any architecture
 ** package is always visible (KEYWORDS are ignored completely)
@@ -442,7 +442,7 @@ Measured samples: `qlist app-arch/zstd` → `/usr/bin/pzstd /usr/bin/unzstd /usr
 
 ### 5.1 Which repos ship `licenses/`, and does `Anthropic` exist?
 
-```
+```text
 [user] for r in /var/db/repos/*; do … done
 /var/db/repos/gentoo:       licenses/ present (645 files)
 /var/db/repos/gentoo-zh:    licenses/ present (43 files)
@@ -463,17 +463,17 @@ FOUND: /var/db/repos/gentoo-zh/licenses/openclaude
 
 ⇒ **`Anthropic` exists only in ::gentoo-zh, not in ::gentoo and not in ::td.** ::td ships no `licenses/` directory at all, so *any* non-gentoo license name used in ::td is an `UnknownLicense` error today (proven by the obsidian scan above).
 
-`/var/db/repos/gentoo-zh/licenses/Anthropic` is a 10-line plain-text pointer file ("Anthropic Terms of Service … Claude Desktop is proprietary software from Anthropic PBC …" + links to consumer-terms/aup/privacy + "The package redistributes the upstream binary unmodified from https://claude.com/download"). ::td may write its own; it must be **plain UTF-8 text** (devmanual: "use a plain text file (UTF-8 encoded), because non-text files do not belong in the repository").
+`/var/db/repos/gentoo-zh/licenses/Anthropic` is a 10-line plain-text pointer file ("Anthropic Terms of Service … Claude Desktop is proprietary software from Anthropic PBC …" + links to consumer-terms/aup/privacy + "The package redistributes the upstream binary unmodified from <https://claude.com/download>"). ::td may write its own; it must be **plain UTF-8 text** (devmanual: "use a plain text file (UTF-8 encoded), because non-text files do not belong in the repository").
 
 ### 5.2 What the overlay must do
 
-1. Create `<repo>/licenses/Anthropic` (plain text). Rule, verbatim from https://devmanual.gentoo.org/general-concepts/licenses/ : *"All ebuilds must specify a `LICENSE` … The license names listed in this variable must match files existing in the repository's `licenses/` directory."* and *"If your package's license is not already in the tree, you must add the license before committing the package."*
+1. Create `<repo>/licenses/Anthropic` (plain text). Rule, verbatim from <https://devmanual.gentoo.org/general-concepts/licenses/> : *"All ebuilds must specify a `LICENSE` … The license names listed in this variable must match files existing in the repository's `licenses/` directory."* and *"If your package's license is not already in the tree, you must add the license before committing the package."*
 2. Optionally add it to a group via `profiles/license_groups` (gentoo's `EULA` group is at `/var/db/repos/gentoo/profiles/license_groups:84`, `BINARY-REDISTRIBUTABLE` at `:72`); GLEP 23 is the reference. ::gentoo-zh does ship a `profiles/license_groups`; ::td does not.
 3. License-implied `RESTRICT` (same devmanual page): no redistribution permission ⇒ `RESTRICT=mirror`; no binary-package redistribution ⇒ `RESTRICT=bindist`; manual download ⇒ `RESTRICT=fetch` (implies mirror). Both reference ebuilds do exactly this: `RESTRICT="bindist mirror strip"` (gentoo-zh claude-desktop:26) and `RESTRICT="bindist mirror strip test"` (keybase-bin:36).
 
 ### 5.3 Portage vs pkgcheck disagree about where licenses live (measured)
 
-```
+```text
 [user] ls /var/db/repos/gentoo/licenses | grep -i obsidian   -> (nothing, exit 1)
 [user] pkgcheck scan -r <repo> app-office/obsidian
   UnknownLicense: version 1.3.7: unknown license: Obsidian-EULA
@@ -492,41 +492,24 @@ Related repo-scope keywords: `UnknownLicenses`, `UnusedLicenses`, `UnusedInMaste
 
 ---
 
-## 6. House workflow encoded in `scripts/create-discord-canary-new-release.sh`
+## 6. House workflow for new versions
 
-The script (3.7 KB, bash, `set -e`) does, in order:
+`scripts/update-ebuilds.sh` packages new upstream versions; `skill://update-ebuilds` explains its
+messages. What it does is the house style, also when working by hand:
 
-1. `OVERLAY_ROOT=$(dirname $(dirname $(readlink -fm $0)))` — every git/manifest operation is `git -C "$OVERLAY_ROOT"`, so it is meant to be run from whichever checkout it lives in.
-2. Dependency gate: `jq` **or** `yq`, plus `pkgdev`, `curl`, `git` (`command_exists … || (echo "… not installed (dev-util/pkgdev)"; exit 1)`).
-3. Latest version: `curl -s 'https://discord.com/api/updates/canary?platform=linux' | jq -Mr .name`; aborts if empty.
-4. Newest existing ebuild: `find … ! -name 'Manifest' -type f | sort -V | tail -n1` (`-type f` = the real file; a second `find` without `-type f` gives the newest path incl. symlinks).
-5. If the newest path != the new version: **`ln -s $(basename ${LATEST_EBUILD_FILE_PATH}) $NEW_EBUILD_PATH`** — new versions are **symlinks to the last real ebuild**, not copies. Confirmed on disk: `net-im/discord-canary/` holds one real `discord-canary-0.0.251.ebuild` plus `discord-canary-0.0.25{3,5,6,7}.ebuild -> discord-canary-0.0.251.ebuild`.
-6. **`pkgdev manifest`** (bare, no flags) — the only QA step the script runs; matches `README.md`'s "### After ebuild creation → `pkgdev manifest`". *No `pkgcheck` step exists in the house tooling.*
-7. Saves/restores any pre-existing staged files, then stages exactly two paths (`git add $NEW_EBUILD_PATH`, `git add $OVERLAY_ROOT/net-im/discord-canary/Manifest`) and aborts with `git reset` unless exactly 2 files are staged.
-8. Commit message: **`Add $(basename $NEW_EBUILD_PATH)`** → e.g. `Add discord-canary-1.0.1884.ebuild`. `git push` is present but commented out.
+- A new version is a **symlink to the newest real ebuild**, not a copy. Copies are for recipes that
+  changed or that repeat a build stamp (`MY_BUILD` of `keybase-bin`).
+- One commit per version, containing only that package directory. Nothing is pushed.
 
-Actual `git log` subjects in the dev checkout (house style):
+`git log` subjects:
 
-```
-keybase-bin: fix window icon on KDE/Wayland (-r1)      <- pkgdev-style "pkg: summary" for real changes
+```text
 Add keybase-bin-6.6.3.ebuild                            <- "Add <file>.ebuild" for new versions
-Add discord-canary-1.0.1884.ebuild
-Untrack generated md5-cache file
-Rewrite discord-canary ebuild for bootstrapper tarball
-Use version sort in discord-canary release script
+keybase-bin: fix window icon on KDE/Wayland (-r1)       <- "pkg: summary" for real changes
 ```
 
-The one multi-line commit follows the standard shape: `pkg: imperative summary` + blank line + wrapped body explaining *why*:
-
-```
-keybase-bin: fix window icon on KDE/Wayland (-r1)
-
-Electron announces app_id/WM_CLASS "Keybase", so KWin looked for Keybase.desktop,
-found nothing and fell back to the icon of the launching application. Add
-StartupWMClass and ship a hidden Keybase.desktop alias.
-```
-
-Note the script does *not* use `pkgdev commit` (which would auto-generate `cat/pkg: …` summaries and mangle headers); it uses raw `git commit -m`.
+A body, where there is one, is wrapped and explains *why*. The repo uses plain `git commit`, not
+`pkgdev commit`, which would generate `cat/pkg: ...` summaries.
 
 ---
 

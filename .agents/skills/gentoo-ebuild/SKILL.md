@@ -35,18 +35,23 @@ Deep references (read only the one you need):
 
 ## Workflow
 
+A new version of an existing package: `skill://update-ebuilds`. What follows is for new packages and
+for recipes that have to change.
+
 1. **Check prior art.** `ls /var/db/repos/*/*/<pkg>` and `pkgcheck scan <atom>` — `guru`, `gentoo-zh` and `pentoo` carry many binary apps. If one has it, decide explicitly: bump theirs or keep ours (highest version across repos wins, so keep the same `${CATEGORY}/${PN}`).
 2. **Copy the house pattern.** `app-crypt/keybase-bin` and `app-misc/claude-desktop` are the reference ebuilds: tab indent, `EAPI=8`, `# Copyright 1999-2026 Gentoo Authors`, comments that explain *why* a hack exists, `optfeature` in `pkg_postinst`.
 3. **Write the ebuild + `metadata.xml`.** Maintainer is `techiedesu@protonmail.com`. Document every USE flag (`<flag name="...">`); an undocumented flag is reported as `UnknownUseFlags`.
 4. **Manifest:** `cd <cat>/<pkg> && pkgdev manifest`. Needs network and fetches *every* `SRC_URI` arch, not just yours — an amd64+arm64 repack downloads both.
-5. **Test:** `scripts/test-ebuilds.sh` (see below). Green means every ebuild sources, manifests are complete and deps resolve.
+5. **Test:** `scripts/test-ebuilds.sh` (see below). Green means every ebuild sources, manifests are complete and deps resolve. Add the upstream to `scripts/update-ebuilds.sh`, otherwise the daily run fails with `no update source`.
 6. **Deploy to the installed clone** (run from the repo root):
+
    ```sh
    git add <cat>/<pkg> && git commit -m "Add <P>.ebuild"
    installed=$(portageq get_repo_path / "$(cat profiles/repo_name)")
    git -C "${installed}" status --porcelain     # check first: it may hold untracked local ebuilds
    sudo git -C "${installed}" pull "$(pwd)" master
    ```
+
    Never `git clean` the installed clone, and `reset --hard` it only after reading its status.
 7. **Keyword/USE:** `-*`-keyworded packages need `/etc/portage/package.accept_keywords` entries (`<cat>/<pkg> ~amd64`); USE flags go in `/etc/portage/package.use`. A proprietary `LICENSE` also needs `/etc/portage/package.license` unless `ACCEPT_LICENSE` already accepts it (`portageq envvar ACCEPT_LICENSE`).
 8. **Merge and verify:** `sudo emerge --ask=n --usepkg=n --getbinpkg=n --verbose <atom>`, then the checks in the last section.
@@ -58,7 +63,10 @@ Deep references (read only the one you need):
 | `scripts/test-ebuilds.sh` | bash syntax of every ebuild/eclass/script, then `pkgcheck scan --exit error` over the whole repo |
 | `scripts/test-ebuilds.sh --syntax-only` | syntax gate alone — no Gentoo tooling required, used by the CI job that runs on plain Ubuntu |
 | `scripts/test-ebuilds.sh <atom> …` | extra arguments go straight to `pkgcheck scan` |
-| `.github/workflows/pkgcheck.yml` | same two gates in CI; the scan job runs `pkgcore/pkgcheck-action@v1`, which executes `pkgcheck ci --exit GentooCI` in the upstream container and syncs `::gentoo` first |
+| `scripts/lint.sh` | `shellcheck` for `scripts/`, `actionlint` for the workflows, `markdownlint` for the README and the skills; needs docker |
+| `scripts/update-ebuilds.sh --check` | every package has an update source, and which ones are outdated |
+| `.github/workflows/pkgcheck.yml` | syntax, `scripts/lint.sh` and pkgcheck in CI; the scan job runs `pkgcore/pkgcheck-action@v1`, which executes `pkgcheck ci --exit GentooCI` in the upstream container and syncs `::gentoo` first |
+| `.github/workflows/update-ebuilds.yml` | daily: `scripts/update-in-container.sh`, then a push of the versions that passed |
 
 Error-level results fail the run; warning/style/info results are printed and do not. Repo-wide QA
 policy lives in `metadata/pkgcheck.conf` (INI, section = repo id, keys = `pkgcheck scan` long
@@ -112,10 +120,12 @@ CONFIG_CHECK="~USER_NS"             # '~' = warn only (linux-info.eclass:68); El
 Rules that keep such a package honest:
 
 1. **Derive `RDEPEND` from the binaries, not from the Debian `Depends:`.** For every shipped ELF:
+
    ```sh
    objdump -p <file> | awk '/NEEDED/{print $2}'                         # hard links
    strings -a <file> | grep -E '^lib[A-Za-z0-9_+.-]+\.so(\.[0-9]+)*$'   # dlopen'd sonames
    ```
+
    Map sonames → atoms (`libgbm.so.1` → `media-libs/mesa[gbm(+)]`, `libsecret-1.so.0` → `app-crypt/libsecret[crypt]`, `libudev.so.1` → `virtual/libudev`, `libEGL.so.1` → `media-libs/libglvnd`). Anything `dlopen`ed and optional belongs behind a USE flag or `optfeature`, not in the hard set. Do not add `sys-libs/glibc`: it is implicit, and it is what makes `NonsolvableDepsInDev` fire on musl profiles.
 2. **Drop Debian-only payload** in `src_prepare`: `usr/share/lintian`, apt sources/keyrings, AppArmor profiles, maintainer scripts, and the vendor's `/usr/bin` symlink when you install elsewhere. Reinstall `usr/share/doc/<pkg>/copyright` with `dodoc`.
 3. **Install to `/opt/${PN}`**; for a multi-hundred-MB tree `dodir /opt && mv usr/lib/<pkg> "${ED}${DESTDIR}"` beats `doins -r` — a rename inside one filesystem instead of a full copy.
@@ -128,6 +138,7 @@ Rules that keep such a package honest:
 
 ```sh
 scripts/test-ebuilds.sh                          # syntax + pkgcheck, error-level clean
+scripts/lint.sh                                  # if scripts, workflows or Markdown changed
 sudo emerge --ask=n --usepkg=n --getbinpkg=n -v <atom>
 qlist -Iv <cat>/<pkg>; qlist <cat>/<pkg> | wc -l
 stat -c '%A %U:%G %n' /opt/<pkg>/chrome-sandbox   # -rwsr-xr-x root:root when setuid was intended
