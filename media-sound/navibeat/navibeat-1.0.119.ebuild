@@ -47,6 +47,7 @@ RDEPEND="
 	>=app-accessibility/at-spi2-core-2.46.0:2
 	dev-libs/expat
 	dev-libs/glib:2
+	dev-libs/libffi:0/8
 	dev-libs/nspr
 	dev-libs/nss
 	dev-libs/openssl:0/3
@@ -156,6 +157,14 @@ src_install() {
 		# AppRun finds its tree through readlink -f.
 		dosym -r "${DESTDIR}/AppRun" /usr/bin/${PN}
 	fi
+
+	# The bundled glib comes from Debian 12 and shadows the system one, which
+	# the system's newer atk and at-spi2 need. libcef then fails to load and the
+	# launcher silently drops it, taking the visualizer along. Use the system
+	# glib, and so the system copies of the libraries below it.
+	rm "${ED}${DESTDIR}"/vlc/lib{glib,gobject,gio,gmodule}-2.0.so.0 \
+		"${ED}${DESTDIR}"/vlc/lib{blkid,mount,selinux}.so.1 \
+		"${ED}${DESTDIR}"/vlc/lib{ffi.so.8,pcre2-8.so.0} || die
 
 	# Shipped as ".:$ORIGIN", which loads libraries from the current directory.
 	patchelf --force-rpath --set-rpath '$ORIGIN' \
