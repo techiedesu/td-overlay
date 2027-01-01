@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>techiedesu@protonmail.com</email>
+	</maintainer>
+	<longdescription lang="en">
+		Proprietary, free of charge music client for Navidrome and other
+		OpenSubsonic servers, with a desktop window and a terminal interface.
+		Upstream publishes binaries only; they bundle Java, VLC and Chromium.
+		Version 9999 installs the newest build from upstream's signed apt
+		repository.
+	</longdescription>
+	<use>
+		<flag name="systemd">Pull in libsystemd, which the bundled PulseAudio client links against; without it playback uses ALSA</flag>
+	</use>
+	<upstream>
+		<remote-id type="github">nenadjokic/navibeat-linux</remote-id>
+		<changelog>https://github.com/nenadjokic/navibeat-linux/blob/main/CHANGELOG.md</changelog>
+		<bugs-to>https://github.com/nenadjokic/navibeat-linux/issues</bugs-to>
+	</upstream>
+</pkgmetadata>
