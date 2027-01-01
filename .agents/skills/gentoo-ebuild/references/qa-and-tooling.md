@@ -47,17 +47,11 @@ committed+pushed and `<installed-repo>` is synced. Three ways to close the loop:
 | install from dev checkout without pushing | add a temporary `repos.conf` entry whose `location` is the dev checkout (or copy the package dir into `<installed-repo>`) | yes (writes `/etc/portage`) |
 | normal path | `git push` then `emerge --sync td` | yes |
 
-### 1.2 ⚠ The installed clone is currently dirty (real hygiene trap)
+### 1.2 Keep the installed clone clean
 
-```text
-[user] git -C <installed-repo> status --porcelain
- M net-im/discord-canary/Manifest
-?? net-im/discord-canary/discord-canary-1.0.1886.ebuild
-```
-
-A release script was run **inside `<installed-repo>`** instead of the dev checkout: version 1.0.1886
-exists only there. The next `emerge --sync td` will hit a dirty tree.
-Rule for the skill: **author in `~/dev/td-overlay`, never in `<installed-repo>`.**
+Author in the dev checkout, never in `<installed-repo>`: a release script that was once run there left
+an untracked `discord-canary-1.0.1886.ebuild` behind, and files like that can block `emerge --sync td`.
+Check with `git -C <installed-repo> status --porcelain`; it has to print nothing.
 
 ### 1.3 `metadata/layout.conf`
 
@@ -256,10 +250,8 @@ $ pkgcheck scan --color n -r . --exit=UnknownLicense app-office/obsidian >/dev/n
 1
 ```
 
-Whole-repo scan of ::td also produced, for other packages:
-`UnknownRestrict: version 0.2.57: unknown RESTRICT="network-sandbox"` (dev-util/act),
-`NonexistentDeps: … >=dev-qt/qtcore-5.2.0:5 …` and `UnusedInherits: version 9999: unused eclass: qmake-utils` (x11-apps/ocs-url),
-`RedundantVersion: version 0.0.251: slot(0) keywords are overshadowed by versions: …` (net-im/discord-canary).
+`UnknownRestrict` for a Portage-only token such as `network-sandbox` is settled by `restrict-allowed` in
+`metadata/layout.conf`. The list is not inherited from `masters`, so it has to repeat the standard ones.
 
 ### 3.3 Keywords an overlay author actually trips, with severity (`man 1 pkgcheck`, `o level:` field)
 
