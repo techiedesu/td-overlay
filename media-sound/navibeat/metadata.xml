@@ -13,6 +13,7 @@
 	</longdescription>
 	<use>
 		<flag name="systemd">Pull in libsystemd, which the bundled PulseAudio client links against; without it playback uses ALSA</flag>
+		<flag name="visualizer">Install the bundled Chromium (325 MiB) that draws the visualizer</flag>
 	</use>
 	<upstream>
 		<remote-id type="github">nenadjokic/navibeat-linux</remote-id>

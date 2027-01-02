@@ -37,44 +37,46 @@ S="${WORKDIR}"
 
 LICENSE="NaviBeat-EULA"
 SLOT="0"
-IUSE="systemd"
+IUSE="systemd +visualizer"
 RESTRICT="bindist mirror strip test"
 
-# NEEDED entries that the bundled Java, VLC and Chromium (JCEF) leave to the
-# system. The bundled libpulse links against libsystemd; without it VLC is left
+# NEEDED entries that the bundled Java and VLC, and with USE=visualizer
+# Chromium (JCEF), leave to the system. The bundled libpulse links against libsystemd; without it VLC is left
 # with its ALSA output.
 RDEPEND="
-	>=app-accessibility/at-spi2-core-2.46.0:2
-	dev-libs/expat
 	dev-libs/glib:2
 	dev-libs/libffi:0/8
-	dev-libs/nspr
-	dev-libs/nss
 	dev-libs/openssl:0/3
 	media-libs/alsa-lib
 	media-libs/fontconfig
 	media-libs/libglvnd
-	media-libs/mesa[gbm(+)]
-	net-print/cups
 	sys-apps/dbus
-	virtual/libudev
 	virtual/zlib:0/1
-	x11-libs/cairo
 	x11-libs/libX11
-	x11-libs/libXcomposite
-	x11-libs/libXdamage
 	x11-libs/libXext
 	x11-libs/libXfixes
 	x11-libs/libXi
 	x11-libs/libXrandr
 	x11-libs/libXtst
 	x11-libs/libxcb
-	x11-libs/libxkbcommon
-	x11-libs/pango
 	systemd? ( sys-apps/systemd )
+	visualizer? (
+		>=app-accessibility/at-spi2-core-2.46.0:2
+		dev-libs/expat
+		dev-libs/nspr
+		dev-libs/nss
+		media-libs/mesa[gbm(+)]
+		net-print/cups
+		virtual/libudev
+		x11-libs/cairo
+		x11-libs/libXcomposite
+		x11-libs/libXdamage
+		x11-libs/libxkbcommon
+		x11-libs/pango
+	)
 "
 BDEPEND="
-	dev-util/patchelf
+	visualizer? ( dev-util/patchelf )
 	${LIVE_BDEPEND}
 "
 
@@ -87,7 +89,7 @@ QA_PREBUILT="opt/${PN}/*"
 navibeat_fetch_live() {
 	local repo="https://dl.navibeat.app/deb"
 	local index="main/binary-${ARCH}/Packages"
-	local curl=( curl --fail --silent --show-error --location --retry 3 )
+	local curl=(curl --fail --silent --show-error --location --retry 3)
 	local sum version file
 
 	cd "${T}" || die
@@ -95,11 +97,11 @@ navibeat_fetch_live() {
 	"${curl[@]}" -o Packages "${repo}/dists/stable/${index}" || die
 
 	gpg --homedir "${T}" --batch --dearmor -o repo.gpg \
-		< "${FILESDIR}/navibeat-repo.asc" || die
+		<"${FILESDIR}/navibeat-repo.asc" || die
 	# gpgv insists on a good signature, which gpg --decrypt alone does not;
 	# --decrypt then keeps only the signed text, so nothing around it is trusted.
-	gpgv --homedir "${T}" --keyring "${T}/repo.gpg" InRelease \
-		|| die "InRelease signature check failed"
+	gpgv --homedir "${T}" --keyring "${T}/repo.gpg" InRelease ||
+		die "InRelease signature check failed"
 	gpg --homedir "${T}" --batch --no-default-keyring --trust-model always \
 		--keyring "${T}/repo.gpg" --output Release --decrypt InRelease || die
 
@@ -148,7 +150,7 @@ src_install() {
 		doins usr/share/metainfo/app.navibeat.NaviBeat.metainfo.xml
 	else
 		sed -e "s/^Exec=.*/Exec=${PN}/" -e "s/^Icon=.*/Icon=${PN}/" \
-			squashfs-root/NaviBeat.desktop > "${T}/${PN}.desktop" || die
+			squashfs-root/NaviBeat.desktop >"${T}/${PN}.desktop" || die
 		domenu "${T}/${PN}.desktop"
 		newicon -s 256 squashfs-root/NaviBeat.png ${PN}.png
 
@@ -162,16 +164,23 @@ src_install() {
 	# would pick the system one anyway; without the directory it has no choice.
 	rm -r "${ED}${DESTDIR}"/vlc/glib || die
 
-	# Shipped as ".:$ORIGIN", which loads libraries from the current directory.
-	patchelf --force-rpath --set-rpath '$ORIGIN' \
-		"${ED}${DESTDIR}"/usr/lib/jcef/{libjcef.so,jcef_helper} || die
+	if use visualizer; then
+		# Shipped as ".:$ORIGIN", which loads libraries from the current directory.
+		patchelf --force-rpath --set-rpath '$ORIGIN' \
+			"${ED}${DESTDIR}"/usr/lib/jcef/{libjcef.so,jcef_helper} || die
+	else
+		# AppRun checks for it and starts without the visualizer.
+		rm -r "${ED}${DESTDIR}"/usr/lib/jcef || die
+	fi
 
 	# Some bundled files are readable by their owner only.
 	chmod -R a+rX "${ED}${DESTDIR}" || die
 
 	# The JVM and V8 execute pages they have written.
-	pax-mark m "${ED}${DESTDIR}"/usr/bin/NaviBeat \
-		"${ED}${DESTDIR}"/usr/lib/jcef/jcef_helper
+	pax-mark m "${ED}${DESTDIR}"/usr/bin/NaviBeat
+	if use visualizer; then
+		pax-mark m "${ED}${DESTDIR}"/usr/lib/jcef/jcef_helper
+	fi
 }
 
 pkg_postinst() {
