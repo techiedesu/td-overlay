@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
 <pkgmetadata>
-	<!-- maintainer-needed -->
+	<maintainer type="person">
+		<email>techiedesu@protonmail.com</email>
+	</maintainer>
 	<longdescription lang="en">
 		Upstream binary build of the Keybase client, repackaged from the
 		official Debian package. Unlike app-crypt/keybase it also ships the

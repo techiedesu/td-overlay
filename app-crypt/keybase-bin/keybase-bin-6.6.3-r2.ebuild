@@ -1,4 +1,4 @@
-# Copyright 1999-2026 Gentoo Authors
+# Copyright 1999-2027 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 
 EAPI=8
@@ -10,7 +10,7 @@ CHROMIUM_LANGS="
 	sw ta te th tr uk ur vi zh-CN zh-TW
 "
 
-inherit chromium-2 desktop linux-info optfeature systemd unpacker xdg
+inherit chromium-2 desktop linux-info systemd unpacker xdg
 
 MY_PN="${PN%-bin}"
 # Upstream appends a build stamp to the release version in the deb pool.
@@ -32,7 +32,7 @@ S="${WORKDIR}"
 LICENSE="Apache-2.0 BSD BSD-2 LGPL-3 MIT MPL-2.0"
 SLOT="0"
 KEYWORDS="-* ~amd64"
-IUSE="+fuse +gui kbnm"
+IUSE="appindicator +fuse +gui kbnm +pulseaudio"
 RESTRICT="bindist mirror strip test"
 
 RDEPEND="
@@ -45,30 +45,28 @@ RDEPEND="
 		>=app-accessibility/at-spi2-core-2.46.0:2
 		dev-libs/expat
 		dev-libs/glib:2
-		dev-libs/libayatana-appindicator
 		dev-libs/nspr
 		dev-libs/nss
 		media-libs/alsa-lib
-		media-libs/fontconfig
+		media-libs/libglvnd
 		media-libs/mesa[gbm(+)]
 		net-print/cups
 		sys-apps/dbus
+		virtual/libudev
 		x11-libs/cairo
 		x11-libs/gdk-pixbuf:2
 		x11-libs/gtk+:3
 		x11-libs/libX11
-		x11-libs/libXScrnSaver
 		x11-libs/libXcomposite
 		x11-libs/libXdamage
 		x11-libs/libXext
 		x11-libs/libXfixes
 		x11-libs/libXrandr
-		x11-libs/libXtst
-		x11-libs/libdrm
 		x11-libs/libxcb
 		x11-libs/libxkbcommon
-		x11-libs/libxshmfence
 		x11-libs/pango
+		appindicator? ( dev-libs/libdbusmenu )
+		pulseaudio? ( media-libs/libpulse )
 	)
 	!app-crypt/kbfs
 	!app-crypt/keybase
@@ -76,11 +74,11 @@ RDEPEND="
 
 QA_PREBUILT="opt/keybase/* usr/bin/*"
 
-# Needed by the bundled Chromium sandbox.
-CONFIG_CHECK="~USER_NS"
-
 pkg_setup() {
-	use gui && chromium_suid_sandbox_check_kernel_config
+	linux-info_pkg_setup
+	if use gui; then
+		chromium_suid_sandbox_check_kernel_config
+	fi
 }
 
 src_unpack() {
@@ -95,9 +93,9 @@ src_prepare() {
 	rm opt/keybase/post_install.sh || die
 
 	if use gui; then
-		pushd opt/keybase/locales > /dev/null || die
+		pushd opt/keybase/locales >/dev/null || die
 		chromium_remove_language_paks
-		popd > /dev/null || die
+		popd >/dev/null || die
 
 		# Electron announces itself as "Keybase" (Wayland app_id, X11
 		# WM_CLASS), so window managers look for a desktop entry of exactly
@@ -107,7 +105,7 @@ src_prepare() {
 			usr/share/applications/keybase.desktop || die
 		cp usr/share/applications/keybase.desktop \
 			usr/share/applications/Keybase.desktop || die
-		echo "NoDisplay=true" >> usr/share/applications/Keybase.desktop || die
+		echo "NoDisplay=true" >>usr/share/applications/Keybase.desktop || die
 	fi
 }
 
@@ -199,6 +197,4 @@ pkg_postinst() {
 		elog "  chmod 4755 /usr/bin/keybase-redirector"
 		elog "Otherwise KBFS is still reachable under ~/.local/share/keybase."
 	fi
-
-	use gui && optfeature "sound support" media-video/pipewire media-sound/pulseaudio
 }
