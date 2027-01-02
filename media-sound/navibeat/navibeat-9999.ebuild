@@ -1,1 +1,1 @@
-navibeat-1.0.119.ebuild
+navibeat-1.0.120.ebuild
