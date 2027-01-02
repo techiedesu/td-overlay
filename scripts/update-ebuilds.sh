@@ -9,7 +9,7 @@
 #                                                  # the payload diff was reviewed
 #
 # A new version is a symlink to the newest real ebuild (a copy, where upstream
-# puts a build stamp into the file name). It is committed only after:
+# puts a build stamp into the file name or the ebuild lists the crates). It is committed only after:
 #   1. pkgdev manifest and an error-free pkgcheck scan;
 #   2. a comparison of the unpacked files and the libraries they link against
 #      with the previous version: a new one usually means a new dependency or
@@ -115,6 +115,8 @@ upstream_release() {
 			fetch 'https://discord.com/api/updates/canary?platform=linux' | jq -er .name ;;
 		net-im/discord-canary-prerelease-patched-electron-bin)
 			github_latest discord-patched-electron/discord-patched-electron ;;
+		net-wireless/termtastic)
+			github_latest acelot/termtastic ;;
 		net-print/niimliberator)
 			git ls-remote --tags --refs --sort=-version:refname \
 				https://github.com/techiedesu/NiimLiberator 'v*' |
@@ -216,7 +218,16 @@ create() {
 	fi
 
 	template=$(releases "${package}" -type f | tail -n 1)
-	if [[ -n ${stamp} ]]; then
+	if [[ ${package} == net-wireless/termtastic ]]; then
+		# Every release has its own list of crates.
+		command -v pycargoebuild >/dev/null || { printf '   pycargoebuild is not installed\n'; return 1; }
+		mkdir -p "${scratch}/crates" || return 1
+		fetch "https://github.com/acelot/termtastic/archive/refs/tags/${release}.tar.gz" |
+			tar -xz -C "${scratch}/crates" --strip-components=1 || return 1
+		cp "${package}/${template}" "${package}/${ebuild}" || return 1
+		pycargoebuild --no-manifest --inplace "${package}/${ebuild}" "${scratch}/crates" || return 1
+		ln -sfn "${ebuild}" "${package}/${package##*/}-9999.ebuild" || return 1
+	elif [[ -n ${stamp} ]]; then
 		sed "${stamp}" "${package}/${template}" >"${package}/${ebuild}" || return 1
 	else
 		ln -s "${template}" "${package}/${ebuild}" || return 1
@@ -262,7 +273,7 @@ update() {
 	fi
 	case ${package} in
 		# Built from source: a changed tree is normal, and the build is the test.
-		dev-util/act | net-print/niimliberator) ;;
+		dev-util/act | net-print/niimliberator | net-wireless/termtastic) ;;
 		*)
 			printf '   comparing the payload\n'
 			same_payload "${package}" "${previous}" "${ebuild}" || return 1

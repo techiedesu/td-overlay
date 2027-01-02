@@ -32,8 +32,9 @@ CONF
 emerge-webrsync --quiet
 getuto
 emerge --quiet --getbinpkg --noreplace \
-	app-misc/jq app-misc/pax-utils dev-lang/go dev-util/patchelf \
-	dev-util/pkgcheck dev-util/pkgdev dev-vcs/git </dev/null
+	app-misc/jq app-misc/pax-utils app-portage/pycargoebuild dev-db/sqlite dev-lang/go \
+	dev-lang/rust-bin dev-util/patchelf dev-util/pkgcheck dev-util/pkgdev dev-vcs/git sys-apps/dbus \
+	</dev/null
 
 git config --global --add safe.directory /repo
 scripts/update-ebuilds.sh "$@" </dev/null

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>techiedesu@protonmail.com</email>
+	</maintainer>
+	<longdescription lang="en">
+		A terminal client for Meshtastic radios, connected over TCP, Bluetooth LE
+		or a serial port: chats, node list, traceroute, telemetry and settings.
+	</longdescription>
+	<upstream>
+		<remote-id type="github">acelot/termtastic</remote-id>
+	</upstream>
+</pkgmetadata>

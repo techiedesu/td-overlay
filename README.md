@@ -18,6 +18,7 @@ A personal [Gentoo](https://www.gentoo.org/) overlay, mostly of desktop programs
 | `net-im/discord-canary` | Discord, canary channel | upstream launcher |
 | `net-im/discord-canary-prerelease-patched-electron-bin` | Discord Canary on a [patched Electron](https://github.com/discord-patched-electron/discord-patched-electron) | upstream launcher |
 | `net-print/niimliberator` | Printing to the Niimbot B21 Pro | source |
+| `net-wireless/termtastic` | Console client for Meshtastic radios | source |
 
 The Discord packages install only a launcher. It downloads the client into `~/.config` on first start, and Portage does not manage that copy.
 
