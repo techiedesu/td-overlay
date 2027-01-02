@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>techiedesu@protonmail.com</email>
+	</maintainer>
+	<use>
+		<flag name="gui">Build netbird-ui, the desktop client with a tray icon</flag>
+		<flag name="pkcs11">Use certificates from a hardware token or a TPM for certificate posture checks</flag>
+	</use>
+	<upstream>
+		<remote-id type="github">netbirdio/netbird</remote-id>
+	</upstream>
+</pkgmetadata>
