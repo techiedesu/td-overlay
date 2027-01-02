@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE pkgmetadata SYSTEM "https://www.gentoo.org/dtd/metadata.dtd">
+<pkgmetadata>
+	<maintainer type="person">
+		<email>techiedesu@protonmail.com</email>
+	</maintainer>
+	<longdescription lang="en">
+		Turns the Niimbot B21 Pro label printer into an ordinary system printer
+		over USB. The application presents the printer to CUPS as a driverless
+		IPP Everywhere one on 127.0.0.1, so that any program can print to it,
+		and shows the state of the printer and of the loaded roll.
+	</longdescription>
+	<upstream>
+		<bugs-to>https://github.com/techiedesu/NiimLiberator/issues</bugs-to>
+		<changelog>https://github.com/techiedesu/NiimLiberator/blob/master/CHANGELOG.md</changelog>
+		<remote-id type="github">techiedesu/NiimLiberator</remote-id>
+	</upstream>
+</pkgmetadata>

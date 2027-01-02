@@ -3,7 +3,7 @@
 
 EAPI=8
 
-inherit go-module
+inherit go-env go-module
 
 DESCRIPTION="Run your GitHub Actions locally"
 HOMEPAGE="https://nektosact.com/ https://github.com/nektos/act"
@@ -19,16 +19,21 @@ KEYWORDS="~amd64"
 # The tests need a running Docker daemon.
 RESTRICT="network-sandbox test"
 
+RDEPEND="!dev-util/act-bin"
 BDEPEND=">=dev-lang/go-1.26.11"
 
 src_unpack() {
 	default
+	# Instead of go-module_src_unpack, which would unpack ${A} once more.
+	go-env_set_compile_environment
+
 	cd "${S}" || die
-	ego mod download
-	go-module_src_unpack
+	ego list -deps . >/dev/null
 }
 
 src_compile() {
+	# Everything has been downloaded and verified in src_unpack.
+	local -x GOPROXY=off
 	ego build -ldflags "-X main.version=${PV}" -o act main.go
 }
 

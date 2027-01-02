@@ -541,8 +541,8 @@ CRATES="
 
 declare -A GIT_CRATES=(
 	[meshtastic]='https://github.com/acelot/rust-meshtastic;0b51541dd7eb19f111341c93b0e52df864cb9f57;rust-meshtastic-%commit%'
-	[tui-scrollview]='https://github.com/acelot/tui-widgets;831e6a93502901bce08b21d48e805f923d37bbf6;tui-widgets-%commit%/tui-scrollview'
-	[tui-widget-list]='https://github.com/acelot/tui-widget-list;cb57b26f3bfa60235bcacca4833866b0aaa03d59;tui-widget-list-%commit%'
+	[tui - scrollview]='https://github.com/acelot/tui-widgets;831e6a93502901bce08b21d48e805f923d37bbf6;tui-widgets-%commit%/tui-scrollview'
+	[tui - widget - list]='https://github.com/acelot/tui-widget-list;cb57b26f3bfa60235bcacca4833866b0aaa03d59;tui-widget-list-%commit%'
 )
 
 if [[ ${PV} == 9999 ]]; then
@@ -584,7 +584,10 @@ DEPEND="
 	>=dev-db/sqlite-3.45.3:3
 	sys-apps/dbus
 "
-RDEPEND="${DEPEND}"
+RDEPEND="
+	${DEPEND}
+	!net-wireless/termtastic-bin
+"
 BDEPEND="virtual/pkgconfig"
 
 QA_FLAGS_IGNORED="usr/bin/${PN}"

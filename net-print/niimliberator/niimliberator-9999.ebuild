@@ -1,4 +1,4 @@
-# Copyright 1999-2026 Gentoo Authors
+# Copyright 1999-2027 Gentoo Authors
 # Distributed under the terms of the GNU General Public License v2
 
 EAPI=8
@@ -69,7 +69,7 @@ export AVALONIA_TELEMETRY_OPTOUT=1
 DESCRIPTION="Print to the Niimbot B21 Pro label printer from any program"
 HOMEPAGE="https://github.com/techiedesu/NiimLiberator/"
 
-if [[ "${PV}" == *9999* ]] ; then
+if [[ "${PV}" == *9999* ]]; then
 	inherit git-r3
 	EGIT_REPO_URI="https://github.com/techiedesu/NiimLiberator.git"
 else
@@ -91,6 +91,7 @@ RESTRICT="test"
 # lpadmin adds the printer and pkexec asks for the password. cups-filters turns
 # documents into the PWG raster that the printer takes.
 RDEPEND="
+	!net-print/niimliberator-bin
 	media-libs/fontconfig
 	media-libs/libglvnd[X]
 	net-print/cups
@@ -107,14 +108,14 @@ RDEPEND="
 	x11-misc/xdg-utils
 "
 
-DOTNET_PKG_PROJECTS=( src/NiimLiberator.Tray/NiimLiberator.Tray.fsproj )
+DOTNET_PKG_PROJECTS=(src/NiimLiberator.Tray/NiimLiberator.Tray.fsproj)
 
-DOCS=( CHANGELOG.md README.md )
+DOCS=(CHANGELOG.md README.md)
 
 src_unpack() {
 	dotnet-pkg_src_unpack
 
-	if [[ -n "${EGIT_REPO_URI}" ]] ; then
+	if [[ -n "${EGIT_REPO_URI}" ]]; then
 		git-r3_src_unpack
 	fi
 }
@@ -139,7 +140,7 @@ pkg_postinst() {
 	xdg_pkg_postinst
 	udev_reload
 
-	if [[ -z "${REPLACING_VERSIONS}" ]] ; then
+	if [[ -z "${REPLACING_VERSIONS}" ]]; then
 		elog "Start NiimLiberator and press \"Add the printer\". CUPS must be running."
 		elog "Plug the printer in again if it was connected during the installation."
 	fi
@@ -149,7 +150,7 @@ pkg_postrm() {
 	xdg_pkg_postrm
 	udev_reload
 
-	if [[ -z "${REPLACED_BY_VERSION}" ]] ; then
+	if [[ -z "${REPLACED_BY_VERSION}" ]]; then
 		elog "The printer stays in CUPS. To remove it: lpadmin -x Niimbot_B21_Pro"
 	fi
 }
