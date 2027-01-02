@@ -68,5 +68,7 @@ program if the user agrees, and commit as `Add <P>.ebuild`.
 
 - `net-print/niimliberator` goes through `scripts/create-niimliberator-new-release.sh`, which collects the
   NuGet list and needs the .NET SDK. The container has none, so CI only reports a new release.
+- `net-vpn/netbird` is built there without `USE=gui`, which would need WebKitGTK. After a new release build
+  it once with the flag; if `packageManager` in `client/ui/frontend/package.json` changed, set `PNPM_PV`.
 - Updating the repo does not update the system: see "Deploy to the installed clone" in
   `skill://gentoo-ebuild`.

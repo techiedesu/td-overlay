@@ -32,8 +32,14 @@ for arg; do
 	case ${arg} in
 		--check) check_only=1 ;;
 		--accept-changes) accept_changes=1 ;;
-		-h | --help) usage; exit 0 ;;
-		-*) printf 'unknown option: %s\n' "${arg}" >&2; exit 2 ;;
+		-h | --help)
+			usage
+			exit 0
+			;;
+		-*)
+			printf 'unknown option: %s\n' "${arg}" >&2
+			exit 2
+			;;
 		*) packages+=("${arg%/}") ;;
 	esac
 done
@@ -43,7 +49,10 @@ cd -- "$(dirname -- "$(readlink -f -- "$0")")/.."
 tools=(curl git jq)
 [[ ${check_only} -eq 1 ]] || tools+=(ebuild pkgcheck pkgdev scanelf)
 for tool in "${tools[@]}"; do
-	command -v "${tool}" >/dev/null || { printf '%s is not installed\n' "${tool}" >&2; exit 2; }
+	command -v "${tool}" >/dev/null || {
+		printf '%s is not installed\n' "${tool}" >&2
+		exit 2
+	}
 done
 
 if [[ ${#packages[@]} -eq 0 ]]; then
@@ -100,30 +109,44 @@ github_latest() {
 upstream_release() {
 	case $1 in
 		app-crypt/keybase-bin)
-			apt_latest https://s3.amazonaws.com/prerelease.keybase.io/deb/dists/stable/main/binary-amd64/Packages ;;
+			apt_latest https://s3.amazonaws.com/prerelease.keybase.io/deb/dists/stable/main/binary-amd64/Packages
+			;;
 		app-misc/claude-desktop)
-			apt_latest https://downloads.claude.ai/claude-desktop/apt/stable/dists/stable/main/binary-amd64/Packages ;;
+			apt_latest https://downloads.claude.ai/claude-desktop/apt/stable/dists/stable/main/binary-amd64/Packages
+			;;
 		app-office/obsidian)
-			github_latest obsidianmd/obsidian-releases ;;
-		dev-util/act)
-			github_latest nektos/act ;;
+			github_latest obsidianmd/obsidian-releases
+			;;
+		dev-util/act | dev-util/act-bin)
+			github_latest nektos/act
+			;;
 		media-sound/navibeat)
-			fetch https://dl.navibeat.app/linux/latest.json | jq -er .version ;;
+			fetch https://dl.navibeat.app/linux/latest.json | jq -er .version
+			;;
 		net-im/discord)
-			fetch 'https://discord.com/api/updates/stable?platform=linux' | jq -er .name ;;
+			fetch 'https://discord.com/api/updates/stable?platform=linux' | jq -er .name
+			;;
 		net-im/discord-canary)
-			fetch 'https://discord.com/api/updates/canary?platform=linux' | jq -er .name ;;
+			fetch 'https://discord.com/api/updates/canary?platform=linux' | jq -er .name
+			;;
 		net-im/discord-canary-prerelease-patched-electron-bin)
-			github_latest discord-patched-electron/discord-patched-electron ;;
-		net-wireless/termtastic)
-			github_latest acelot/termtastic ;;
-		net-print/niimliberator)
+			github_latest discord-patched-electron/discord-patched-electron
+			;;
+		net-vpn/netbird | net-vpn/netbird-bin)
+			github_latest netbirdio/netbird
+			;;
+		net-wireless/termtastic | net-wireless/termtastic-bin)
+			github_latest acelot/termtastic
+			;;
+		net-print/niimliberator | net-print/niimliberator-bin)
 			git ls-remote --tags --refs --sort=-version:refname \
 				https://github.com/techiedesu/NiimLiberator 'v*' |
-				awk 'NR == 1 { sub(/.*\//, ""); print }' ;;
+				awk 'NR == 1 { sub(/.*\//, ""); print }'
+			;;
 		*)
 			printf 'no update source: add one to upstream_release in %s\n' "$0" >&2
-			return 1 ;;
+			return 1
+			;;
 	esac
 }
 
@@ -197,12 +220,18 @@ same_payload() {
 	payload "${package}" "${previous}" >"${scratch}/previous" || return 1
 	payload "${package}" "${ebuild}" >"${scratch}/current" || return 1
 	# An empty list would compare equal to another one.
-	[[ -s ${scratch}/previous && -s ${scratch}/current ]] || { printf '   empty payload\n'; return 1; }
+	[[ -s ${scratch}/previous && -s ${scratch}/current ]] || {
+		printf '   empty payload\n'
+		return 1
+	}
 	cmp -s "${scratch}/previous" "${scratch}/current" && return 0
 
 	printf '   the payload has changed since %s:\n' "${previous%.ebuild}"
 	diff "${scratch}/previous" "${scratch}/current" | grep '^[<>]' | head -n 40 | sed 's/^/   /'
-	[[ ${accept_changes} -eq 0 ]] || { printf '   accepted\n'; return 0; }
+	[[ ${accept_changes} -eq 0 ]] || {
+		printf '   accepted\n'
+		return 0
+	}
 	printf '   write a new ebuild if it matters, or run: %s --accept-changes %s\n' "$0" "${package}"
 	return 1
 }
@@ -212,7 +241,10 @@ create() {
 	if [[ ${package} == net-print/niimliberator ]]; then
 		# Its list of NuGet packages comes from the sources; this also takes care
 		# of the Manifest and the scan.
-		command -v dotnet >/dev/null || { printf '   dotnet is not installed\n'; return 1; }
+		command -v dotnet >/dev/null || {
+			printf '   dotnet is not installed\n'
+			return 1
+		}
 		scripts/create-niimliberator-new-release.sh "${version}"
 		return
 	fi
@@ -220,7 +252,10 @@ create() {
 	template=$(releases "${package}" -type f | tail -n 1)
 	if [[ ${package} == net-wireless/termtastic ]]; then
 		# Every release has its own list of crates.
-		command -v pycargoebuild >/dev/null || { printf '   pycargoebuild is not installed\n'; return 1; }
+		command -v pycargoebuild >/dev/null || {
+			printf '   pycargoebuild is not installed\n'
+			return 1
+		}
 		mkdir -p "${scratch}/crates" || return 1
 		fetch "https://github.com/acelot/termtastic/archive/refs/tags/${release}.tar.gz" |
 			tar -xz -C "${scratch}/crates" --strip-components=1 || return 1
@@ -273,7 +308,7 @@ update() {
 	fi
 	case ${package} in
 		# Built from source: a changed tree is normal, and the build is the test.
-		dev-util/act | net-print/niimliberator | net-wireless/termtastic) ;;
+		dev-util/act | net-print/niimliberator | net-vpn/netbird | net-wireless/termtastic) ;;
 		*)
 			printf '   comparing the payload\n'
 			same_payload "${package}" "${previous}" "${ebuild}" || return 1

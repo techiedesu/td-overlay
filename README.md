@@ -12,13 +12,16 @@ A personal [Gentoo](https://www.gentoo.org/) overlay, mostly of desktop programs
 | `app-crypt/keybase-bin` | Keybase client, KBFS and GUI | upstream `.deb` |
 | `app-misc/claude-desktop` | Claude desktop application | upstream `.deb` |
 | `app-office/obsidian` | Markdown knowledge base | upstream `.deb` |
-| `dev-util/act` | Runs GitHub Actions locally | source |
+| `dev-util/act`, `dev-util/act-bin` | Runs GitHub Actions locally | source, upstream binary |
 | `media-sound/navibeat` | Client for Navidrome and OpenSubsonic servers; `9999` installs the newest signed build | upstream AppImage or `.deb` |
 | `net-im/discord` | Discord, stable channel | upstream launcher |
 | `net-im/discord-canary` | Discord, canary channel | upstream launcher |
 | `net-im/discord-canary-prerelease-patched-electron-bin` | Discord Canary on a [patched Electron](https://github.com/discord-patched-electron/discord-patched-electron) | upstream launcher |
-| `net-print/niimliberator` | Printing to the Niimbot B21 Pro | source |
-| `net-wireless/termtastic` | Console client for Meshtastic radios | source |
+| `net-print/niimliberator`, `net-print/niimliberator-bin` | Printing to the Niimbot B21 Pro | source, upstream binary |
+| `net-vpn/netbird`, `net-vpn/netbird-bin` | Client of the NetBird mesh VPN; `USE=gui` adds the desktop client | source, upstream `.deb` |
+| `net-wireless/termtastic`, `net-wireless/termtastic-bin` | Console client for Meshtastic radios | source, upstream binary |
+
+Packages in pairs install the same program; the `-bin` one needs no compiler. Only one of the two can be installed.
 
 The Discord packages install only a launcher. It downloads the client into `~/.config` on first start, and Portage does not manage that copy.
 
@@ -58,6 +61,7 @@ The `update ebuilds` workflow does this every day and pushes what has passed to 
 1. Write the ebuild and `metadata.xml`, then run `pkgdev manifest` in the package directory.
 2. Add its upstream to `upstream_release` in `scripts/update-ebuilds.sh`.
 3. Run `scripts/test-ebuilds.sh`: script and ebuild syntax, then `pkgcheck` with the policy from `metadata/pkgcheck.conf`. CI runs the same.
+4. Run `scripts/lint.sh --fix`: it formats scripts and ebuilds and lints the rest.
 
 Conventions and known traps are in [AGENTS.md](AGENTS.md), which is also what coding agents read.
 

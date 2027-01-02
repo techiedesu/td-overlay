@@ -25,6 +25,7 @@ Deep references (read only the one you need):
 - `skill://gentoo-ebuild/references/eapi8-reference.md` — EAPI 8 language rules, variable order, dependency syntax, install-helper table, version comparison. Every rule carries a PMS section or devmanual URL.
 - `skill://gentoo-ebuild/references/eclasses-and-exemplars.md` — eclass API matrix (`unpacker`, `desktop`, `xdg`, `pax-utils`, `optfeature`, `linux-info`, `chromium-2`, …) plus 21 real prebuilt-repack ebuilds in `::gentoo`, with observed house-pattern counts and the exact portage QA-notice strings.
 - `skill://gentoo-ebuild/references/qa-and-tooling.md` — pkgdev/pkgcheck/ebuild/emerge flag reference, keyword severities, `package.accept_keywords`/`package.license` syntax.
+- `skill://gentoo-ebuild/references/source-packages.md` — Go, Rust and Node from source: where the dependencies come from, one file for the release and `9999`, licenses of what is linked in.
 
 ## What this repo is
 
@@ -63,16 +64,16 @@ for recipes that have to change.
 | `scripts/test-ebuilds.sh` | bash syntax of every ebuild/eclass/script, then `pkgcheck scan --exit error` over the whole repo |
 | `scripts/test-ebuilds.sh --syntax-only` | syntax gate alone — no Gentoo tooling required, used by the CI job that runs on plain Ubuntu |
 | `scripts/test-ebuilds.sh <atom> …` | extra arguments go straight to `pkgcheck scan` |
-| `scripts/lint.sh` | `shellcheck` for `scripts/`, `actionlint` for the workflows, `markdownlint` for the README and the skills; needs docker |
+| `scripts/lint.sh` | `shfmt` for scripts and ebuilds (style in `.editorconfig`), `shellcheck` for `scripts/`, `actionlint` for the workflows, `markdownlint` for the README and the skills; needs docker. `--fix` reformats first |
 | `scripts/update-ebuilds.sh --check` | every package has an update source, and which ones are outdated |
 | `.github/workflows/pkgcheck.yml` | syntax, `scripts/lint.sh` and pkgcheck in CI; the scan job runs `pkgcore/pkgcheck-action@v1`, which executes `pkgcheck ci --exit GentooCI` in the upstream container and syncs `::gentoo` first |
 | `.github/workflows/update-ebuilds.yml` | daily: `scripts/update-in-container.sh`, then a push of the versions that passed |
 
-Error-level results fail the run; warning/style/info results are printed and do not. Repo-wide QA
+Errors, warnings and style results fail the local run; CI gates on errors only. Repo-wide QA
 policy lives in `metadata/pkgcheck.conf` (INI, section = repo id, keys = `pkgcheck scan` long
 options — values must stay on one line, continuations end up inside the value). Two keywords are
-disabled there, both with reasons in the file: `NonsolvableDepsInDev` (prebuilt glibc-linked
-binaries can never satisfy the musl dev profiles; the stable-profile variant stays on) and
+disabled there, both with reasons in the file: `NonsolvableDepsInDev` (the musl and x32
+dev profiles lack glibc and nodejs; the stable-profile variant stays on) and
 `RedundantVersion` (old channel versions are deliberate symlinks to the newest real ebuild).
 `pkgcheck scan --config false` shows what the policy suppresses.
 
@@ -100,6 +101,15 @@ resolves candidate slots via `pkg.repo.itermatch` (`pkgcheck/checks/metadata.py:
 overlay the dependency lives in `::gentoo`, not here, so it stays silent even for genuinely
 multi-slot targets such as `x11-libs/gtk+` (`:2`, `:3`). Slot correctness is a manual review item.
 
+## Variants, flags and keywords
+
+- Where upstream publishes both, package both: `<pn>` from source and `<pn>-bin`, each with a blocker
+  on the other in `RDEPEND` and the same installed paths. Not one package with a `binary` flag.
+- A USE flag has to change what is installed, built or pulled in. Good: `visualizer` of `navibeat`
+  (325 MiB of Chromium and its dependencies). A tool that is merely nice to have is an `optfeature`.
+- `KEYWORDS` are `~arch`, for prebuilt packages `-* ~arch`. Stable keywords belong to Gentoo's arch teams.
+- A change of `RDEPEND` or of installed files without a new version needs a revision (`-r1`).
+
 ## Prebuilt / .deb repack recipe
 
 The dominant case here. Worked example: `app-misc/claude-desktop`, which repacks Anthropic's
@@ -125,6 +135,10 @@ Rules that keep such a package honest:
    objdump -p <file> | awk '/NEEDED/{print $2}'                         # hard links
    strings -a <file> | grep -E '^lib[A-Za-z0-9_+.-]+\.so(\.[0-9]+)*$'   # dlopen'd sonames
    ```
+
+   Do the same in reverse: a dependency that no file needs or opens is a leftover. For a launcher that
+   downloads the program (Discord), look at the downloaded copy. Electron's tray icon needs
+   `dev-libs/libdbusmenu`, not `libayatana-appindicator`.
 
    Map sonames → atoms (`libgbm.so.1` → `media-libs/mesa[gbm(+)]`, `libsecret-1.so.0` → `app-crypt/libsecret[crypt]`, `libudev.so.1` → `virtual/libudev`, `libEGL.so.1` → `media-libs/libglvnd`). Anything `dlopen`ed and optional belongs behind a USE flag or `optfeature`, not in the hard set. Do not add `sys-libs/glibc`: it is implicit, and it is what makes `NonsolvableDepsInDev` fire on musl profiles.
 2. **Drop Debian-only payload** in `src_prepare`: `usr/share/lintian`, apt sources/keyrings, AppArmor profiles, maintainer scripts, and the vendor's `/usr/bin` symlink when you install elsewhere. Reinstall `usr/share/doc/<pkg>/copyright` with `dodoc`.

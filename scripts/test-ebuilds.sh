@@ -8,8 +8,8 @@
 #   scripts/test-ebuilds.sh <atom> ...      # extra arguments are passed to `pkgcheck scan`
 #
 # The pkgcheck run picks up this repo's QA policy from metadata/pkgcheck.conf.
-# Failing keyword severities are error and above; warnings and style results are
-# printed but do not fail the run, matching what pkgcore/pkgcheck-action gates on.
+# Errors, warnings and style results fail the run. CI gates only on errors
+# (pkgcore/pkgcheck-action), so that a new check upstream does not break it.
 set -euo pipefail
 
 script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
@@ -51,10 +51,10 @@ if ! command -v pkgcheck >/dev/null 2>&1; then
 fi
 
 printf '\n== pkgcheck scan\n'
-# --exit error: fail on error-level results only. MissingManifest, MetadataError,
+# MissingManifest, MetadataError,
 # UnknownLicense, NonsolvableDepsInStable and friends are errors, so a green run
 # means every ebuild sources, has a complete Manifest and resolvable deps.
-pkgcheck scan --exit error "$@" || status=1
+pkgcheck scan --exit error,warning,style "$@" || status=1
 
 printf '\n'
 if [[ ${status} -eq 0 ]]; then

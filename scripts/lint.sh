@@ -1,11 +1,25 @@
 #!/usr/bin/env bash
-# Lint what pkgcheck does not look at: shell scripts, CI workflows and Markdown.
-# Ebuilds and metadata.xml are covered by scripts/test-ebuilds.sh.
+# Lint what pkgcheck does not look at: shell scripts, CI workflows, Markdown and
+# the formatting of ebuilds. The rest of ebuilds and metadata.xml is covered by
+# scripts/test-ebuilds.sh.
+#
+# Usage:
+#   scripts/lint.sh         # report
+#   scripts/lint.sh --fix   # reformat scripts and ebuilds first
 #
 # The linters run from pinned docker images, so a local run and CI agree.
 set -euo pipefail
 
 cd -- "$(dirname -- "$(readlink -f -- "$0")")/.."
+
+case ${1-} in
+	'') ;;
+	--fix) fix=1 ;;
+	*)
+		printf 'unknown option: %s\n' "$1" >&2
+		exit 2
+		;;
+esac
 
 status=0
 lint() {
@@ -15,7 +29,23 @@ lint() {
 	docker run --rm --volume "${PWD}:/repo:ro" --workdir /repo "${image}" "$@" || status=1
 }
 
-mapfile -t scripts < <(git ls-files --cached --others --exclude-standard 'scripts/*.sh')
+list() {
+	# Without what is deleted but not committed yet, and without symlinks.
+	git ls-files --cached --others --exclude-standard "$@" | while IFS= read -r file; do
+		[[ ! -f ${file} || -L ${file} ]] || printf '%s\n' "${file}"
+	done
+}
+
+mapfile -t scripts < <(list 'scripts/*.sh')
+mapfile -t ebuilds < <(list '*.ebuild' '*.eclass')
+
+# The style is in .editorconfig.
+shfmt=mvdan/shfmt:v3.13.1
+if [[ -n ${fix-} ]]; then
+	docker run --rm --user "$(id -u):$(id -g)" --volume "${PWD}:/repo" --workdir /repo \
+		"${shfmt}" --write "${scripts[@]}" "${ebuilds[@]}"
+fi
+lint shfmt "${shfmt}" --diff "${scripts[@]}" "${ebuilds[@]}"
 
 lint shellcheck koalaman/shellcheck:v0.12.0 "${scripts[@]}"
 lint actionlint rhysd/actionlint:1.7.12 -color
