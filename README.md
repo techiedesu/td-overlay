@@ -21,9 +21,7 @@ A personal [Gentoo](https://www.gentoo.org/) overlay, mostly of desktop programs
 | `net-vpn/netbird`, `net-vpn/netbird-bin` | Client of the NetBird mesh VPN; `USE=gui` adds the desktop client | source, upstream `.deb` |
 | `net-wireless/termtastic`, `net-wireless/termtastic-bin` | Console client for Meshtastic radios | source, upstream binary |
 
-Packages in pairs install the same program; the `-bin` one needs no compiler. Only one of the two can be installed.
-
-The Discord packages install only a launcher. It downloads the client into `~/.config` on first start, and Portage does not manage that copy.
+Of a package and its `-bin` variant only one can be installed; `-bin` needs no compiler. The Discord packages install a launcher that downloads the client into `~/.config`.
 
 ## Installation
 
@@ -32,39 +30,24 @@ eselect repository add td git https://github.com/techiedesu/td-overlay.git
 emaint sync -r td
 ```
 
-Most packages are keyworded `~amd64`, so allow the ones you want:
+Packages are keyworded `~amd64`, so allow the ones you want:
 
 ```bash
 echo 'app-office/obsidian ~amd64' >> /etc/portage/package.accept_keywords/td
 emerge --ask app-office/obsidian::td
 ```
 
-Proprietary packages also need their license in `/etc/portage/package.license`; `emerge` names it when it refuses to install one.
+Proprietary ones also need their license in `/etc/portage/package.license`.
 
-## Maintenance
-
-### Updates
+## Development
 
 ```bash
-scripts/update-ebuilds.sh --check                 # what is outdated
-scripts/update-ebuilds.sh                         # package, validate and commit everything new
-scripts/update-ebuilds.sh net-im/discord-canary   # only this package
-scripts/update-in-container.sh                    # the same in a Gentoo container, needs only docker
+scripts/update-ebuilds.sh --check   # what is outdated
+scripts/update-ebuilds.sh           # package, test and commit new versions
+scripts/test-ebuilds.sh             # syntax and pkgcheck
+scripts/lint.sh --fix               # format and lint
 ```
 
-Each new version passes `pkgcheck`, a comparison of its files and libraries with the previous version, and a test installation before it is committed. If the contents have changed, the script shows the difference and leaves the package alone: it may need a new dependency or a change in the ebuild. When it does not, repeat the run with `--accept-changes <package>`.
+CI looks for new versions every day and pushes those that pass the tests. Conventions are in [AGENTS.md](AGENTS.md).
 
-The `update ebuilds` workflow does this every day and pushes what has passed to `master`. A failed run means that some package needs a look.
-
-### A new package
-
-1. Write the ebuild and `metadata.xml`, then run `pkgdev manifest` in the package directory.
-2. Add its upstream to `upstream_release` in `scripts/update-ebuilds.sh`.
-3. Run `scripts/test-ebuilds.sh`: script and ebuild syntax, then `pkgcheck` with the policy from `metadata/pkgcheck.conf`. CI runs the same.
-4. Run `scripts/lint.sh --fix`: it formats scripts and ebuilds and lints the rest.
-
-Conventions and known traps are in [AGENTS.md](AGENTS.md), which is also what coding agents read.
-
-## Problems
-
-Please open an [issue](https://github.com/techiedesu/td-overlay/issues) here rather than reporting to Gentoo or to the authors of the program.
+Found a problem? Open an [issue](https://github.com/techiedesu/td-overlay/issues) here, not with Gentoo or the authors of the program.
