@@ -21,6 +21,7 @@ S="${WORKDIR}"
 LICENSE="Obsidian-EULA"
 SLOT="0"
 KEYWORDS="-* ~amd64"
+IUSE="appindicator +pulseaudio"
 RESTRICT="bindist mirror strip test"
 
 # NEEDED entries of the shipped ELFs and the libraries Electron dlopens.
@@ -48,12 +49,13 @@ RDEPEND="
 	x11-libs/libXext
 	x11-libs/libXfixes
 	x11-libs/libXrandr
-	x11-libs/libdrm
 	x11-libs/libnotify
 	x11-libs/libxcb
 	x11-libs/libxkbcommon
 	x11-libs/pango
 	x11-misc/xdg-utils
+	appindicator? ( dev-libs/libdbusmenu )
+	pulseaudio? ( media-libs/libpulse )
 "
 
 # Upstream's own prefix, which the .desktop file refers to.
