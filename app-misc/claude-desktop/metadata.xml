@@ -13,7 +13,7 @@
 		overrides) are dropped.
 	</longdescription>
 	<use>
-		<flag name="appindicator">Use <pkg>dev-libs/libayatana-appindicator</pkg> for the system tray icon</flag>
+		<flag name="appindicator">Use <pkg>dev-libs/libdbusmenu</pkg> for the system tray icon</flag>
 		<flag name="cowork">Install the firmware compatibility symlinks and pull in the QEMU stack that the Cowork agent sandbox needs</flag>
 		<flag name="gnome">Register the GNOME Shell search provider for Claude Code sessions (needs <pkg>dev-libs/gjs</pkg>)</flag>
 	</use>

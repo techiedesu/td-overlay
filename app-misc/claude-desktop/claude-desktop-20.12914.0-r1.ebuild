@@ -62,16 +62,17 @@ RDEPEND="
 	x11-libs/libXext
 	x11-libs/libXfixes
 	x11-libs/libXrandr
-	x11-libs/libdrm
 	x11-libs/libnotify
 	x11-libs/libxcb
 	x11-libs/libxkbcommon
 	x11-libs/pango
 	x11-misc/xdg-utils
-	appindicator? ( dev-libs/libayatana-appindicator )
+	appindicator? ( dev-libs/libdbusmenu )
 	cowork? (
 		app-emulation/qemu[qemu_softmmu_targets_x86_64]
 		app-emulation/virtiofsd
+		sys-libs/libcap-ng
+		sys-libs/libseccomp
 		|| (
 			sys-firmware/edk2-bin[qemu_softmmu_targets_x86_64(+)]
 			sys-firmware/edk2
